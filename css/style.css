@@ -173,7 +173,7 @@ textarea:focus { outline: none; border-color: #f0b3c0; background: #fff; box-sha
 .theme-pick button::after { content: ""; position: absolute; inset: -6px 0; }
 .theme-pick button[aria-checked="true"] { background: #fff; color: var(--rose-d); box-shadow: 0 1px 3px rgba(120, 60, 60, .15); }
 .warn { font-size: 13px; background: #fff6e6; border: 1px solid #f4dcae; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
-.stage { margin: 0 -16px; }
+.stage { margin: 0 -16px; overflow: hidden; }
 @media (min-width: 600px) { .stage { margin: 0; border-radius: 16px; overflow: hidden; } }
 .result-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .result-actions .hint { margin: 0; }
@@ -446,14 +446,8 @@ textarea:focus { outline: none; border-color: #f0b3c0; background: #fff; box-sha
   .toast { transition: none; }
 }
 
-/* 아주 좁은 폰 */
-@media (max-width: 359px) {
-  .checks { grid-template-columns: 1fr; }
-  .mast-name { font-size: 36px; }
-  .off-top { flex-direction: column-reverse; align-items: flex-end; }
-}
-@media (min-width: 520px) {
-  .checks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .paper { padding: 28px 26px; }
-  .sheet { padding: 20px 18px 30px; }
-}
+/* 결과 종이는 화면 폭과 상관없이 웹과 같은 배치(최소 520px)로 그리고, 폰에서는 통째로 축소한다 */
+.checks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.paper { padding: 28px 26px; }
+.sheet { padding: 20px 18px 30px; }
+.sheet.fit { width: 520px; transform-origin: 0 0; }

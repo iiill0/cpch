@@ -405,9 +405,31 @@
 
     if (animate && !reduceMotion) scheduleSounds();
     sheet.setAttribute('data-total', timeline.t.toFixed(2));
+    fitSheet();
     if (animate && !reduceMotion) {
       state.timers.push(setTimeout(finish, (timeline.t + 1.2) * 1000));
     }
+  }
+
+  /* 폰에서는 520px 종이를 화면 폭에 맞춰 축소 (배치는 웹과 똑같이) */
+  var DESIGN_W = 520;
+  function fitSheet() {
+    var sheet = els.sheet, stage = sheet.parentNode;
+    var avail = stage.clientWidth;
+    if (!avail) return;
+    if (avail >= DESIGN_W) {
+      sheet.classList.remove('fit');
+      sheet.style.transform = '';
+      stage.style.height = '';
+      return;
+    }
+    var k = avail / DESIGN_W;
+    sheet.classList.add('fit');
+    sheet.style.transform = 'scale(' + k + ')';
+    stage.style.height = Math.ceil(sheet.offsetHeight * k) + 'px';
+  }
+  function sheetScale() {
+    return els.sheet.getBoundingClientRect().width / (els.sheet.offsetWidth || 1);
   }
 
   function qa(parent, num, text) {
@@ -520,6 +542,7 @@
       onclone: function (doc) {
         var s = doc.getElementById('result');
         s.classList.add('done', 'capture');
+        s.style.transform = 'none'; // 저장본은 축소 없이 원래 크기로
         if (extraClass) s.classList.add(extraClass);
         if (extraClass === 'gif-empty') {
           // html2canvas는 SVG 안쪽과 ::after에 CSS visibility를 적용하지 않으므로 복제본에서 직접 지운다
@@ -589,12 +612,13 @@
 
     // 연출 순서 (--d 값 순)
     var base = sheet.getBoundingClientRect();
+    var k = sheetScale();
     var steps = Array.prototype.slice.call(sheet.querySelectorAll('[style*="--d"]')).map(function (el) {
       var r = el.getBoundingClientRect();
       var wipe = !!(el.closest('.checks') || el.classList.contains('r-v') || el.classList.contains('typed'));
       return {
         d: parseFloat(el.style.getPropertyValue('--d')) || 0,
-        x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, wipe: wipe
+        x: (r.left - base.left) / k, y: (r.top - base.top) / k, w: r.width / k, h: r.height / k, wipe: wipe
       };
     }).filter(function (s) { return s.w > 0 && s.h > 0; }).sort(function (a, b) { return a.d - b.d; });
 
@@ -619,7 +643,7 @@
       var fullIdx = G.applyPalette(fullData, palette, 'rgb565');
       var emptyIdx = G.applyPalette(emptyData, palette, 'rgb565');
       var gif = G.GIFEncoder();
-      gif.writeFrame(emptyIdx, W, H, { palette: palette, delay: 500, repeat: 0, dispose: 1 });
+      gif.writeFrame(emptyIdx, W, H, { palette: palette, delay: 900, repeat: 0, dispose: 1 });
 
       function sub(x, y, w, h) {
         var out = new Uint8Array(w * h);
@@ -639,14 +663,15 @@
       steps.forEach(function (s) {
         var x = (s.x - pad) * scale, y = (s.y - pad) * scale, w = (s.w + pad * 2) * scale, h = (s.h + pad * 2) * scale;
         if (s.wipe) {
-          var parts = 3;
-          for (var i = 0; i < parts; i++) put(x + w * i / parts, y, w / parts + 1, h, i === parts - 1 ? 110 : 50);
+          // 펜으로 긋듯 4조각으로 나눠 천천히, 마지막 조각 뒤에 잠깐 쉼
+          var parts = 4;
+          for (var i = 0; i < parts; i++) put(x + w * i / parts, y, w / parts + 1, h, i === parts - 1 ? 320 : 110);
         } else {
-          put(x, y, w, h, 130);
+          put(x, y, w, h, 380);
         }
       });
-      // 마지막: 전체를 완성본으로 맞추고 오래 멈춤
-      gif.writeFrame(fullIdx, W, H, { delay: 3500, dispose: 1 });
+      // 마지막: 전체를 완성본으로 맞추고 7초 동안 멈춘 뒤 처음으로
+      gif.writeFrame(fullIdx, W, H, { delay: 7000, dispose: 1 });
       gif.finish();
       var blob = new Blob([gif.bytes()], { type: 'image/gif' });
       showOutput(URL.createObjectURL(blob), 'hoching-checklist-' + Date.now() + '.gif',
@@ -725,6 +750,11 @@
       var b = document.querySelector('.theme-pick [data-theme="' + THEMES[(i + THEMES.length) % THEMES.length] + '"]');
       b.click(); b.focus(); e.preventDefault();
     });
+
+    // 화면 크기·글꼴 로딩으로 종이 높이가 바뀌면 다시 맞춤
+    window.addEventListener('resize', fitSheet);
+    if ('ResizeObserver' in window) { var sheetRo = new ResizeObserver(fitSheet); sheetRo.observe(els.sheet); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSheet);
 
     // 결과를 누르면 연출 건너뛰기
     els.sheet.addEventListener('click', finish);
