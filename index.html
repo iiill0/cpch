@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="캐릭터가 평소 쓰는 호칭과, 호칭에 대한 생각을 체크 리스트로 받아보는 OOC 변환 사이트">
+<meta name="theme-color" content="#fbf5f0">
+<meta name="referrer" content="no-referrer">
+<title>호칭 체크 리스트</title>
+<meta name="claude:search" content="캐릭터 채팅에 보낼 OOC 문구를 복사하고, 캐릭터의 답을 붙여넣으면 평소 쓰는 호칭과 호칭에 대한 생각을 캐릭터 휴대폰의 검색 기록처럼 보여 주는 변환 페이지. 시험지, 공문서, 신문, 타자기 종이 디자인 중에서 고르고 결과를 이미지로 저장할 수 있다. 롤플레이 OOC 변환기, 체크리스트 결과 카드.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23fff7ec' stroke='%23d9586b' stroke-width='3'/%3E%3Cpath d='M9 16l5 5 9-11' fill='none' stroke='%23d9586b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Myeongjo:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <p class="brand"><span class="brand-mark" aria-hidden="true"></span>호칭 체크 리스트</p>
+  <button type="button" id="soundBtn" class="icon-btn" aria-pressed="false" aria-label="효과음 켜기">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><g class="waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></g><path class="mute" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>부르고 싶은 이름,<br>불리고 싶은 이름</h1>
+    <p class="sub">캐릭터가 몰래 적은 호칭 체크 리스트를 받아 보세요.</p>
+    <ul class="hero-chips" aria-hidden="true">
+      <li class="on">자기</li><li>여보</li><li class="on">애기</li><li>서방</li><li class="on">이름</li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="s1">
+    <div class="card-head">
+      <h2 id="s1"><span class="step">1</span>OOC 복사해서 보내기</h2>
+      <button type="button" class="btn btn-main btn-sm copy-ooc">복사</button>
+    </div>
+    <details class="fold">
+      <summary>문구 펼쳐 보기 <span id="oocCount" class="count"></span></summary>
+      <textarea id="oocText" class="ooc" readonly rows="13" aria-label="보낼 OOC 문구"></textarea>
+    </details>
+    <p class="hint">캐릭터 채팅에 그대로 붙여넣어 보내세요.</p>
+  </section>
+
+  <section class="card" aria-labelledby="s2">
+    <div class="card-head">
+      <h2 id="s2"><span class="step">2</span>캐릭터의 답 붙여넣기</h2>
+      <div class="mini-btns">
+        <button type="button" id="pasteBtn" class="btn btn-sm btn-line">붙여넣기</button>
+        <button type="button" id="sampleBtn" class="btn btn-sm btn-text">예시</button>
+      </div>
+    </div>
+    <textarea id="answer" class="answer" rows="7" placeholder="캐릭터가 보낸 답을 통째로 붙여넣어 주세요. 앞뒤 *지문*이 섞여 있어도 괜찮아요." aria-label="캐릭터 답 붙여넣기"></textarea>
+  </section>
+
+  <section id="errorBox" class="card error" hidden aria-live="polite">
+    <div class="card-head">
+      <h2>답을 읽지 못했어요</h2>
+      <button type="button" class="btn btn-sm btn-line copy-ooc">OOC 다시 복사</button>
+    </div>
+    <ul id="errorList"></ul>
+    <p class="hint">캐릭터가 형식을 벗어났을 수 있어요. OOC를 다시 보내고 “형식만 다시 써 줘”라고 덧붙이면 더 잘 지켜요.</p>
+  </section>
+
+  <section id="resultBox" class="result-area" hidden aria-labelledby="rtitle">
+    <div class="result-head">
+      <h2 id="rtitle">결과</h2>
+      <div class="theme-pick" role="radiogroup" aria-label="결과 디자인">
+        <button type="button" role="radio" data-theme="exam">시험지</button>
+        <button type="button" role="radio" data-theme="official">공문서</button>
+        <button type="button" role="radio" data-theme="news">신문</button>
+        <button type="button" role="radio" data-theme="typewriter">타자기</button>
+      </div>
+    </div>
+    <p id="warnBox" class="warn" hidden></p>
+    <div class="stage">
+      <article id="result" class="sheet" tabindex="0" aria-label="호칭 체크 리스트 결과 (누르면 연출 건너뛰기)"></article>
+    </div>
+    <div class="result-actions">
+      <span class="hint">결과를 누르면 연출을 건너뛰어요</span>
+      <div class="mini-btns">
+        <button type="button" id="replayBtn" class="btn btn-sm btn-text">다시 재생</button>
+        <button type="button" id="gifBtn" class="btn btn-sm btn-line">GIF 저장</button>
+        <button type="button" id="saveBtn" class="btn btn-sm btn-line">이미지 저장</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>입력한 답은 이 브라우저에만 저장되고, 어디로도 보내지 않아요.</p>
+    <button type="button" id="clearBtn" class="btn btn-sm btn-text">입력 지우기</button>
+  </footer>
+</main>
+
+<nav class="dock" aria-label="주요 동작">
+  <button type="button" id="parseBtn" class="btn btn-main btn-dock">결과 보기</button>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="imgModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="imgModalTitle">
+  <div class="modal-box">
+    <h2 id="imgModalTitle">이미지를 길게 눌러 저장하세요</h2>
+    <p class="hint">휴대폰: 이미지를 길게 누른 뒤 “사진에 저장”·“이미지 다운로드”. 컴퓨터: “파일로 받기”를 누르거나 이미지를 마우스 오른쪽 버튼으로 눌러 저장하세요.</p>
+    <img id="imgOut" alt="호칭 체크 리스트 결과 이미지">
+    <div class="mini-btns end">
+      <a id="imgDownload" class="btn btn-sm btn-line" download="hoching-checklist.png" href="#">파일로 받기</a>
+      <button type="button" id="imgClose" class="btn btn-sm btn-text">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/html2canvas.min.js" defer></script>
+<script src="vendor/gifenc.js" defer></script>
+<script src="js/parser.js" defer></script>
+<script src="js/sound.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
